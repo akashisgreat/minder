@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<!-- thanks to chatGPT  -->
+    <!-- Usage: https://<url>/?file=input.minder -->
+<head>
+  <meta charset="UTF-8">
+  <title>Minder</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/markmap-lib"></script>
+  <script src="https://cdn.jsdelivr.net/npm/markmap-view"></script>
+
+  <style>
+    body {
+      margin: 0;
+      background: #0eccfc;
+    }
+
+    #mindmap {
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Improve text readability */
+    .markmap-node text {
+      font-size: 16px;
+      font-weight: 500;
+      fill: #ffffff !important; /*not working ?*/
+    }
+
+
+  </style>
+</head>
+
+<body>
+
+  <svg id="mindmap"></svg>
+
+  <script>
+
+    // ================= LOAD FROM URL PARAM =================
+    const params = new URLSearchParams(window.location.search);
+    const fileUrl = params.get("file") || "https://raw.githubusercontent.com/phase1geo/Minder/refs/heads/master/build.minder"; // fallback
+
+    // 👇 works for BOTH cases (URL or local file)
+    const fileName = fileUrl.split('/').pop().split('?')[0].replace('.minder', '');
+
+    fetch(fileUrl)
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to load file");
+        return res.text();
+      })
+      // .then(xmlString => init(xmlString))
+        .then(xmlString => init(xmlString, fileName))
+      .catch(err => {
+        console.error(err);
+      });
+
+    // ================= PARSE XML =================
+    function xmlToTree(xmlNode, inheritedColor = null) {
+
+      const nameNode = xmlNode.querySelector("nodename > text");
+      const text = nameNode ? nameNode.getAttribute("data") : "Node";
+
+      // ✅ Read color from minder
+      let color = xmlNode.getAttribute("color") || inheritedColor || "#268bd2";
+
+      const node = {
+        content: text,
+        payload: {
+          style: `color:${color}`
+        }
+      };
+
+      const childrenContainer = xmlNode.querySelector(":scope > nodes");
+
+      if (childrenContainer) {
+        node.children = Array.from(childrenContainer.children)
+          .filter(n => n.tagName === "node")
+          .map(child => xmlToTree(child, color)); // inherit color
+      }
+
+      return node;
+    }
+
+    function init(xmlString, fileName) {
+
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(xmlString, "application/xml");
+
+      // ✅ GET ALL ROOT NODES
+      const rootNodes = Array.from(xml.querySelectorAll("minder > nodes > node"));
+
+      // ✅ convert each root properly
+      const children = rootNodes.map(node => xmlToTree(node));
+
+      // ✅ ONE markmap only
+      const markmapData = {
+        type: "root",
+        content: fileName,
+        children: children
+      };
+
+      const mm = markmap.Markmap.create(
+        "#mindmap",
+        {
+          duration: 400,
+          spacingVertical: 20,
+          spacingHorizontal: 160,
+          initialExpandLevel: 3
+        },
+        markmapData
+      );
+
+    }
+
+  </script>
+
+</body>
+
+</html>
