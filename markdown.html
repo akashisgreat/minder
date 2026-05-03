@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Markdown Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #ffffff;
+    }
+
+    #viewer {
+      padding: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    pre {
+      background: #111;
+      color: #0f0;
+      padding: 12px;
+      overflow-x: auto;
+      border-radius: 6px;
+    }
+
+    code {
+      background: #f0f0f0;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    h1, h2, h3 {
+      margin-top: 1.2em;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="viewer">Loading...</div>
+
+<script>
+  const viewer = document.getElementById("viewer");
+
+  function render(md) {
+    viewer.innerHTML = marked.parse(md);
+  }
+
+  function loadMarkdown(url) {
+    if (!url) {
+      viewer.innerHTML = "<h3>No file specified</h3><p>Use ?file=URL</p>";
+      return;
+    }
+
+    fetch(url)
+      .then(res => res.text())
+      .then(data => render(data))
+      .catch(err => {
+        viewer.innerHTML = "<p style='color:red;'>Failed to load markdown</p>";
+        console.error(err);
+      });
+  }
+
+  function init() {
+    const params = new URLSearchParams(window.location.search);
+    const file = params.get("file");
+
+    loadMarkdown(file);
+  }
+
+  init();
+</script>
+
+</body>
+</html>
